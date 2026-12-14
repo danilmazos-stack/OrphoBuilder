@@ -1,0 +1,62 @@
+services:
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: textfixer
+      POSTGRES_PASSWORD: textfixer
+      POSTGRES_DB: textfixer
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U textfixer"]
+      interval: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg2://textfixer:textfixer@db:5432/textfixer
+      OLLAMA_URL: http://ollama:11434
+      MODEL: ${MODEL:-qwen3.5:4b}
+      TESSERACT_CMD: /usr/bin/tesseract
+      API_KEY: ${API_KEY:-}
+      USE_YANDEX: ${USE_YANDEX:-false}
+      MAX_FILE_MB: ${MAX_FILE_MB:-10}
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+  ui:
+    build: .
+    command: python -m app.ui.gradio_app
+    environment:
+      DATABASE_URL: postgresql+psycopg2://textfixer:textfixer@db:5432/textfixer
+      OLLAMA_URL: http://ollama:11434
+      MODEL: ${MODEL:-qwen3.5:4b}
+      TESSERACT_CMD: /usr/bin/tesseract
+      USE_YANDEX: ${USE_YANDEX:-false}
+      MAX_FILE_MB: ${MAX_FILE_MB:-10}
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    ports:
+      - "7860:7860"
+
+volumes:
+  ollama_data:
+  pg_data:
