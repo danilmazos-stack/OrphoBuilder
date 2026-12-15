@@ -5,9 +5,7 @@ from app.services.llm import analyze, OllamaError
 import difflib
 import re
 from app.services import llm
-from app.ui.ui_config import COPY_NORMALIZER_JS, CUSTOM_CSS, EXAMPLES, MODEL_DESCRIPTIONS
-
-
+from app.ui.ui_config import CUSTOM_CSS, EXAMPLES, MODEL_DESCRIPTIONS, APP_THEME, LAUNCH_JS
 def get_models():
     models = list_models()
     return models if models else [MODEL]
@@ -333,18 +331,17 @@ with gr.Blocks(title="Исправление ошибок") as demo:
                         scale=20,
                     )
                     text_stylize_btn = gr.Button("Стилизовать", interactive=False, scale=10,)
-                    text_toggle_style_btn = gr.Button(value="", icon="icon/undo.png", interactive=False, scale=1, min_width=10)
         gr.Examples(EXAMPLES, inputs=text_in, label="Примеры")
         
         text_btn.click(
             correct_text_and_store, 
             [text_in, model], 
-            [text_out, original_state, corrected_state, text_style_source_state, text_raw_original_state, text_changes_btn, text_changes_shown, text_stylize_btn, text_styled_state, text_toggle_style_btn, text_change_mode]
+            [text_out, original_state, corrected_state, text_style_source_state, text_raw_original_state, text_changes_btn, text_changes_shown, text_stylize_btn, text_styled_state, text_change_mode]
             )
         text_in.submit(
             correct_text_and_store, 
             [text_in, model], 
-            [text_out, original_state, corrected_state, text_style_source_state, text_raw_original_state, text_changes_btn, text_changes_shown, text_stylize_btn, text_styled_state, text_toggle_style_btn, text_change_mode]
+            [text_out, original_state, corrected_state, text_style_source_state, text_raw_original_state, text_changes_btn, text_changes_shown, text_stylize_btn, text_styled_state, text_change_mode]
             )
         text_changes_btn.click(
             toggle_changes,
@@ -354,17 +351,12 @@ with gr.Blocks(title="Исправление ошибок") as demo:
         text_stylize_btn.click(
             stylize_text_and_store,
             [text_style_source_state, model, text_style],
-            [text_out, original_state, corrected_state, text_changes_btn, text_changes_shown, text_change_mode, text_styled_state, text_toggle_style_btn],
-        )
-        text_toggle_style_btn.click(
-            toggle_stylized_result,
-            [text_style_source_state, text_styled_state, text_raw_original_state, text_change_mode],
-            [text_out, original_state, corrected_state, text_changes_btn, text_changes_shown, text_change_mode, text_toggle_style_btn],
+            [text_out, original_state, corrected_state, text_changes_btn, text_changes_shown, text_change_mode, text_styled_state],
         )
         text_clear.click(
             lambda: ("", [], None, None, None, None, gr.update(interactive=False, value="Показать изменения"), False, gr.update(interactive=False), None, gr.update(interactive=False, value="", icon="icon/undo.png"), "correct"),
             None, 
-            [text_in, text_out, original_state, corrected_state, text_style_source_state, text_raw_original_state, text_changes_btn, text_changes_shown, text_stylize_btn, text_styled_state, text_toggle_style_btn, text_change_mode]
+            [text_in, text_out, original_state, corrected_state, text_style_source_state, text_raw_original_state, text_changes_btn, text_changes_shown, text_stylize_btn, text_styled_state, text_change_mode]
         )
         json_btn = gr.Button("Показать JSON")
         json_out = gr.JSON(label="JSON")
@@ -396,13 +388,11 @@ with gr.Blocks(title="Исправление ошибок") as demo:
                         show_label=False,
                         scale=20,
                     )
-                    img_stylize_btn = gr.Button("Стилизовать", interactive=False, scale=10,)
-                    img_toggle_style_btn = gr.Button(value="", icon="icon/undo.png", interactive=False, scale=1, min_width=10)
-
+                    img_stylize_btn = gr.Button("Стилизовать", interactive=False, scale=10)
         img_btn.click(
             correct_image_and_store,
             [img_in, model],
-            [img_out, img_original_state, img_corrected_state, img_style_source_state, img_raw_original_state, img_changes_btn, img_changes_shown, img_stylize_btn, img_styled_state, img_toggle_style_btn, img_change_mode]
+            [img_out, img_original_state, img_corrected_state, img_style_source_state, img_raw_original_state, img_changes_btn, img_changes_shown, img_stylize_btn, img_styled_state, img_change_mode]
         )
         
         img_changes_btn.click(
@@ -414,18 +404,13 @@ with gr.Blocks(title="Исправление ошибок") as demo:
         img_stylize_btn.click(
             stylize_image_and_store,
             [img_style_source_state, model, img_style],
-            [img_out, img_original_state, img_corrected_state, img_changes_btn, img_changes_shown, img_change_mode, img_styled_state, img_toggle_style_btn],
-        )
-        img_toggle_style_btn.click(
-            toggle_stylized_result,
-            [img_style_source_state, img_styled_state, img_raw_original_state, img_change_mode],
-            [img_out, img_original_state, img_corrected_state, img_changes_btn, img_changes_shown, img_change_mode, img_toggle_style_btn],
+            [img_out, img_original_state, img_corrected_state, img_changes_btn, img_changes_shown, img_change_mode, img_styled_state],
         )
         
         img_clear.click(
             lambda: (None, [], None, None, None, None, gr.update(interactive=False, value="Показать изменения"), False, gr.update(interactive=False), None, gr.update(interactive=False, value="", icon="icon/undo.png"), "correct"),
             None, 
-            [img_in, img_out, img_original_state, img_corrected_state, img_style_source_state, img_raw_original_state, img_changes_btn, img_changes_shown, img_stylize_btn, img_styled_state, img_toggle_style_btn, img_change_mode]
+            [img_in, img_out, img_original_state, img_corrected_state, img_style_source_state, img_raw_original_state, img_changes_btn, img_changes_shown, img_stylize_btn, img_styled_state, img_change_mode]
         )
 
     with gr.Tab("Файл"):
@@ -457,12 +442,10 @@ with gr.Blocks(title="Исправление ошибок") as demo:
                         scale=20,
                     )
                     file_stylize_btn = gr.Button("Стилизовать", interactive=False, scale=10,)
-                    file_toggle_style_btn = gr.Button(value="", icon="icon/undo.png", interactive=False, scale=1, min_width=10)
-                    
         file_btn.click(
             correct_file_and_store,
             [file_in, model],
-            [file_out, file_original_state, file_corrected_state, file_style_source_state, file_raw_original_state, file_changes_btn, file_changes_shown, file_stylize_btn, file_styled_state, file_toggle_style_btn, file_change_mode]
+            [file_out, file_original_state, file_corrected_state, file_style_source_state, file_raw_original_state, file_changes_btn, file_changes_shown, file_stylize_btn, file_styled_state, file_change_mode]
             )
         file_changes_btn.click(
             toggle_changes,
@@ -472,23 +455,18 @@ with gr.Blocks(title="Исправление ошибок") as demo:
         file_stylize_btn.click(
             stylize_file_and_store,
             [file_style_source_state, model, file_style],
-            [file_out, file_original_state, file_corrected_state, file_changes_btn, file_changes_shown, file_change_mode, file_styled_state, file_toggle_style_btn],
-        )
-        file_toggle_style_btn.click(
-            toggle_stylized_result,
-            [file_style_source_state, file_styled_state, file_raw_original_state, file_change_mode],
-            [file_out, file_original_state, file_corrected_state, file_changes_btn, file_changes_shown, file_change_mode, file_toggle_style_btn],
+            [file_out, file_original_state, file_corrected_state, file_changes_btn, file_changes_shown, file_change_mode, file_styled_state],
         )
         file_clear.click(
             lambda: (None, [], None, None, None, None, gr.update(interactive=False, value="Показать изменения"), False, gr.update(interactive=False), None, gr.update(interactive=False, value="", icon="icon/undo.png"), "correct"),
             None,
-            [file_in, file_out, file_original_state, file_corrected_state, file_style_source_state, file_raw_original_state, file_changes_btn, file_changes_shown, file_stylize_btn, file_styled_state, file_toggle_style_btn, file_change_mode]
+            [file_in, file_out, file_original_state, file_corrected_state, file_style_source_state, file_raw_original_state, file_changes_btn, file_changes_shown, file_stylize_btn, file_styled_state, file_change_mode]
         )
 
 if __name__ == "__main__":
     demo.launch(
-        theme=gr.themes.Soft(),
+        theme=APP_THEME,
         css=CUSTOM_CSS,
-        js=COPY_NORMALIZER_JS,
+        js=LAUNCH_JS,
         inbrowser=True,
     )
