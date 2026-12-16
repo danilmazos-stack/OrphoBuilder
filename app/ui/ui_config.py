@@ -317,6 +317,9 @@ footer button, footer a, .gr-footer button, .gr-footer a,
 @media (prefers-reduced-motion: reduce) {
     .ny-flake, .ny-rocket, .ny-spark, .ny-flash { animation: none !important; display: none !important; }
 }
+.icon-source {
+    display: none !important;
+}
 """
 
 # Тело JS-нормализатора копирования (без обёртки-функции).
@@ -501,5 +504,66 @@ _FIREWORKS_BODY = r"""
 # Обратная совместимость: нормализатор копирования как отдельная функция.
 COPY_NORMALIZER_JS = "() => {" + _COPY_NORMALIZER_BODY + "}"
 
+_ICONS_THEME_BODY = r"""
+    const updateIcons = () => {
+        const isDark = document.body.classList.contains("dark");
+
+        const buttons = [
+            "text-undo-btn",
+            "img-undo-btn",
+            "file-undo-btn"
+        ];
+
+        buttons.forEach(buttonId => {
+            const target = document.querySelector(
+                `#${buttonId} img`
+            );
+
+            if (!target) return;
+
+            const currentSrc = decodeURIComponent(target.src);
+
+            const isRedo = currentSrc.includes("redo.png");
+
+            let sourceId;
+
+            if (isDark) {
+                sourceId = isRedo
+                    ? "icon-source-redo"
+                    : "icon-source-undo";
+            } else {
+                sourceId = isRedo
+                    ? "icon-source-lredo"
+                    : "icon-source-lundo";
+            }
+
+            const source = document.querySelector(
+                `#${sourceId} img`
+            );
+
+            if (!source) return;
+
+            if (target.src !== source.src) {
+                target.src = source.src;
+            }
+        });
+    };
+
+    updateIcons();
+
+    if (!window.__orphoIconObserver) {
+        window.__orphoIconObserver = new MutationObserver(() => {
+            updateIcons();
+        });
+
+        window.__orphoIconObserver.observe(document.body, {
+            attributes: true,
+            attributeFilter: ["class", "src"],
+            childList: true,
+            subtree: true
+        });
+    }
+"""
+
 # Единая точка входа JS для gr.Blocks.launch(js=...): нормализатор + декор + салюты.
-LAUNCH_JS = "() => {" + _COPY_NORMALIZER_BODY + _DECOR_BODY + _FIREWORKS_BODY + "}"
+LAUNCH_JS = "() => {" + _COPY_NORMALIZER_BODY + _DECOR_BODY + _FIREWORKS_BODY + _ICONS_THEME_BODY + "}"
